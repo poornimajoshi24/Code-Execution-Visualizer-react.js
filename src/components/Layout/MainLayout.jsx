@@ -10,7 +10,7 @@ import ExecutionControls from '../Controls/ExecutionControls';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
 const MainLayout = () => {
-  const { output, variables, activeLineNumber } = useVisualizerStore();
+  const { output } = useVisualizerStore();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>

@@ -11,105 +11,63 @@ import {
 } from "recharts";
 import AnimatedCard from "../Common/AnimatedCard";
 import useVisualizerStore from "../../store/useVisualizerStore";
-import ComplexityAnalyzer from "../../engine/complexityAnalyzer";
 
+/**
+ * Execution profile: real measurements from the run, not theoretical curves.
+ * - Statements executed (cumulative) shows how much work the code does.
+ * - Call-stack depth shows recursion going down and unwinding.
+ */
 const ComplexityGraph = () => {
   const { complexityData, selectedPreset } = useVisualizerStore();
 
-  const chartData = useMemo(() => {
-    if (complexityData.length === 0) return [];
+  const chartData = useMemo(
+    () =>
+      complexityData.map((point) => ({
+        step: point.step,
+        "Statements executed": point.operations,
+        "Stack depth": point.depth,
+      })),
+    [complexityData],
+  );
 
-    const maxSteps = complexityData.length;
-    const n = selectedPreset ? 10 : maxSteps;
-    const theoretical = ComplexityAnalyzer.generateTheoreticalCurves(
-      n,
-      maxSteps,
-    );
-
-    return complexityData.map((point, i) => ({
-      step: point.step,
-      "Your Code": point.operations,
-      "O(n)": theoretical[i] ? theoretical[i]["O(n)"] : 0,
-      "O(n log n)": theoretical[i] ? theoretical[i]["O(n log n)"] : 0,
-      "O(n²)": theoretical[i] ? theoretical[i]["O(n²)"] : 0,
-    }));
-  }, [complexityData, selectedPreset]);
+  const totalStatements = chartData.length ? chartData[chartData.length - 1]["Statements executed"] : 0;
+  const maxDepth = chartData.reduce((m, p) => Math.max(m, p["Stack depth"]), 0);
 
   return (
-    <AnimatedCard
-      title="Time Complexity"
-      icon="📊"
-      glowColor="var(--accent-yellow)"
-      delay={0.4}
-    >
+    <AnimatedCard title="Execution Profile" icon="📊" glowColor="var(--accent-yellow)" delay={0.4}>
       {chartData.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "20px",
-            color: "var(--text-secondary)",
-            fontSize: "13px",
-          }}
-        >
-          <div style={{ fontSize: "30px", marginBottom: "8px" }}>📈</div>
-          Execute code to see complexity graph
+        <div style={{ textAlign: "center", padding: "20px", color: "var(--text-secondary)", fontSize: "13px" }}>
+          Run the code to see how much work it does at each step
         </div>
       ) : (
-        <ResponsiveContainer width="100%" height={160}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-            <XAxis
-              dataKey="step"
-              tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
-              stroke="var(--border-color)"
-            />
-            <YAxis
-              tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
-              stroke="var(--border-color)"
-            />
-            <Tooltip
-              contentStyle={{
-                background: "var(--bg-card)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "8px",
-                fontSize: "11px",
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: "10px" }} />
-            <Line
-              type="monotone"
-              dataKey="Your Code"
-              stroke="var(--accent-purple)"
-              strokeWidth={3}
-              dot={false}
-              isAnimationActive={true}
-            />
-            <Line
-              type="monotone"
-              dataKey="O(n)"
-              stroke="var(--accent-green)"
-              strokeWidth={1}
-              strokeDasharray="5 5"
-              dot={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="O(n log n)"
-              stroke="var(--accent-yellow)"
-              strokeWidth={1}
-              strokeDasharray="5 5"
-              dot={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="O(n²)"
-              strokes="var(--accent-red)"
-              strokeWidth={1}
-              strokeDasharray="5 5"
-              dot={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        <>
+          <div style={{ display: "flex", gap: "16px", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "8px" }}>
+            <span>Statements: <strong style={{ color: "var(--text-primary)" }}>{totalStatements}</strong></span>
+            <span>Max stack depth: <strong style={{ color: "var(--text-primary)" }}>{maxDepth}</strong></span>
+            {selectedPreset && (
+              <span>Expected: <strong style={{ color: "var(--text-primary)" }}>{selectedPreset.timeComplexity}</strong></span>
+            )}
+          </div>
+          <ResponsiveContainer width="100%" height={160}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
+              <XAxis dataKey="step" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
+              <YAxis yAxisId="ops" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
+              <YAxis yAxisId="depth" orientation="right" allowDecimals={false} tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "8px",
+                  fontSize: "11px",
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: "10px" }} />
+              <Line yAxisId="ops" type="monotone" dataKey="Statements executed" stroke="var(--accent-blue)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="depth" type="stepAfter" dataKey="Stack depth" stroke="var(--accent-orange)" strokeWidth={2} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </>
       )}
     </AnimatedCard>
   );

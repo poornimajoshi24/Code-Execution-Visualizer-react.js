@@ -1,6 +1,6 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { presetAlgorithms, getCategorizedPresets } from '../../data/presetAlgorithms';
+import { motion } from 'framer-motion';
+import { getCategorizedPresets } from '../../data/presetAlgorithms';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
 const Sidebar = () => {
