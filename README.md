@@ -1,106 +1,70 @@
-🧠 Code Execution Visualizer
+# Code Execution Visualizer
 
-An interactive Code Execution Visualizer built with React.js that helps users understand how code runs internally — including call stack behavior, memory allocation, recursion trees, and algorithm complexity.
+Step through JavaScript one statement at a time and watch the call stack, recursion tree, variables and memory change as it runs. Built with React to make recursion and sorting algorithms easier to understand.
 
-✨ Features
+## Features
 
-📜 Live Code Editor
+- **Editor + presets**: write your own JavaScript, or load Fibonacci, factorial, binary search, merge sort, Tower of Hanoi or bubble sort.
+- **Step-by-step playback**: play, pause, step forward or back, change speed. The current line is highlighted.
+- **Call stack**: frames are pushed on every call and popped on return, with the arguments of each call.
+- **Recursion tree**: every call becomes a node, and its return value shows up when it resolves.
+- **Variables and memory**: values in the current scope, with stack frames and arrays/objects shown separately.
+- **Execution profile**: statements executed and call-stack depth at each step, measured from the actual run.
+- **Console output**: `console.log` output is captured and shown under the editor.
+- **Errors**: syntax and runtime errors are shown with the line that caused them. Infinite loops stop at a step limit instead of freezing the tab.
 
-▶️ Step-by-step code execution
+## How the engine works
 
-📦 Call Stack Visualization
+`src/engine/executionEngine.js` does not simulate anything. It runs your code and records what happens:
 
-🧠 Memory Heap Simulation
+1. **Parse.** The code is parsed into an abstract syntax tree with [acorn](https://github.com/acornjs/acorn), so the engine knows exactly where each statement, function and `return` is.
+2. **Instrument.** Small tracing calls are inserted into the source at those positions:
 
-🌳 Recursion Tree Visualization
+   | Inserted call | Where | Records |
+   |---|---|---|
+   | `__line(n)` | before every statement | current line, statement count |
+   | `__enter(name, args)` | first thing in every function body | new stack frame and tree node |
+   | `__ret(id, value)` | wraps every `return` value | the function's result |
+   | `__exit(id)` | in a `finally` block at the end of every function | pops the frame (also when an error is thrown) |
+   | `__var(name, value)` | after declarations, assignments, `i++`, `arr.push(...)` | variable values |
+   | `__loop()` | start of every loop body | stops infinite loops |
 
-📊 Time & Space Complexity Analyzer
+   Brace-less bodies like `if (n <= 1) return n;` are wrapped in `{ }` first, and arrow functions with an expression body (`x => x * 2`) are turned into block bodies.
+3. **Run.** The instrumented code runs with `new Function()`. Each tracing call saves a snapshot (stack, tree, variables, memory, output) as one step, and the UI plays those steps back.
 
-🎬 Execution Controls (Play, Pause, Step Forward)
+Limitations: it runs synchronous JavaScript in the browser tab, so `await`/timers are not visualised step by step. The code also runs with normal page permissions, which is fine for a local learning tool but would need a sandboxed iframe or worker before running other people's code.
 
-🎨 Clean and Interactive UI
+## Tech stack
 
-🏗️ Project Structure
-src/
-│
-├── components/
-│   ├── Controls/
-│   ├── Editor/
-│   ├── Layout/
-│   ├── Visualizers/
-│
-├── engine/
-│   ├── executionEngine.js
-│   ├── memorySimulator.js
-│   ├── recursionTracer.js
-│   ├── complexityAnalyzer.js
-│
-├── store/
-├── hooks/
-├── data/
-⚙️ Tech Stack
+React 19 · Zustand (state) · acorn (parser) · Recharts (chart) · Framer Motion (animation) · Jest + React Testing Library (tests)
 
-React.js
+## Getting started
 
-JavaScript (ES6+)
-
-Custom Execution Engine
-
-CSS for styling
-
-🖥️ How It Works
-
-User writes or selects an algorithm.
-
-Execution Engine parses the code.
-
-The system simulates:
-
-Function calls → Call Stack
-
-Variable allocation → Memory Heap
-
-Recursive calls → Recursion Tree
-
-Visual components update step-by-step.
-
-📦 Installation & Setup
-# Clone the repository
-git clone https://github.com/YOUR-USERNAME/code-execution-visualizer.git
-
-# Navigate into project
-cd code-execution-visualizer
-
-# Install dependencies
+```bash
+git clone https://github.com/poornimajoshi24/Code-Execution-Visualizer-react.js.git
+cd Code-Execution-Visualizer-react.js
 npm install
+npm start        # http://localhost:3000
+npm test         # engine + UI tests
+npm run build    # production build
+```
 
-# Run development server
-npm start
+## Project structure
 
-App runs at:
+```
+src/
+├── engine/executionEngine.js        # parse → instrument → run → record steps
+├── engine/executionEngine.test.js   # tests for every preset and edge case
+├── store/useVisualizerStore.js      # Zustand store: steps, current step, playback
+├── hooks/useExecutionPlayer.js      # play / pause / restart logic
+├── components/
+│   ├── Editor/        # code editor + highlighted read-only view during playback
+│   ├── Controls/      # execute, step, play, speed
+│   ├── Visualizers/   # call stack, recursion tree, memory, execution profile
+│   └── Layout/
+└── data/presetAlgorithms.js
+```
 
-http://localhost:3000
-🎯 Use Cases
+## Tests
 
-Data Structures & Algorithms learning
-
-Understanding recursion visually
-
-Interview preparation
-
-Teaching programming concepts
-
-🔮 Future Improvements
-
-Support for multiple languages (Python, C++)
-
-Real AST parsing instead of simulated execution
-
-Breakpoint support
-
-Timeline-based execution history
-
-Dark mode toggle
-
-Deployment with backend execution sandbox
-
+`npm test` runs 20 tests. They cover every preset (for example, Fibonacci(5) makes exactly 15 calls and factorial(5) reaches stack depth 5), plus if/else chains, arrow functions, syntax and runtime errors, infinite loops, and a UI test that picks a preset, executes it and checks the result on screen. CI runs them on every push.
