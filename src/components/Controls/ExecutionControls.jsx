@@ -7,6 +7,7 @@ import {
   FiSkipBack,
   FiRotateCcw,
   FiZap,
+  FiEdit2,
 } from 'react-icons/fi';
 import useVisualizerStore from '../../store/useVisualizerStore';
 import useExecutionPlayer from '../../hooks/useExecutionPlayer';
@@ -24,7 +25,7 @@ const ExecutionControls = () => {
   const { executeCode, play, pause, restart, isAtEnd, isAtStart, progress } =
     useExecutionPlayer();
 
-  const { nextStep, prevStep } = useVisualizerStore();
+  const { nextStep, prevStep, reset } = useVisualizerStore();
 
   const speedOptions = [
     { label: '0.5x', value: 2000 },
@@ -80,6 +81,14 @@ const ExecutionControls = () => {
 
       {/* Playback Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <ControlButton
+          onClick={reset}
+          disabled={executionSteps.length === 0}
+          title="Reset (edit code)"
+        >
+          <FiEdit2 size={16} />
+        </ControlButton>
+
         <ControlButton
           onClick={restart}
           disabled={executionSteps.length === 0}

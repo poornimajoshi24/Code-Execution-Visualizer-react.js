@@ -5,7 +5,8 @@ import AnimatedCard from '../Common/AnimatedCard';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
 const CodeEditor = () => {
-  const { code, setCode, activeLineNumber, selectedPreset } = useVisualizerStore();
+  const { code, setCode, activeLineNumber, selectedPreset, currentStepIndex } = useVisualizerStore();
+  const isStepping = currentStepIndex >= 0;
 
   // Custom style to highlight the active line
   const customLineProps = (lineNumber) => {
@@ -60,63 +61,66 @@ const CodeEditor = () => {
         </div>
       )}
 
-      {/* Editable Textarea (hidden behind syntax highlighter) */}
-      <div style={{ position: 'relative' }}>
+      {/* While a run is being played back, show the highlighted, read-only view with the
+          active line marked. Otherwise show a plain, visible editor. (The old version hid an
+          invisible textarea over the highlighter, so the cursor never lined up with the text.) */}
+      {isStepping ? (
+        <div>
+          <SyntaxHighlighter
+            language="javascript"
+            style={vscDarkPlus}
+            showLineNumbers
+            wrapLines
+            lineProps={customLineProps}
+            customStyle={{
+              margin: 0,
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '13px',
+              background: 'rgba(0, 0, 0, 0.3)',
+              maxHeight: '320px',
+            }}
+          >
+            {code}
+          </SyntaxHighlighter>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px' }}>
+            Editing the code clears the current run. Press the ✎ Reset button to edit.
+          </div>
+        </div>
+      ) : (
         <textarea
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="// Write your JavaScript code here or select an algorithm from the sidebar..."
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              const { selectionStart, selectionEnd } = e.target;
+              const next = code.slice(0, selectionStart) + '  ' + code.slice(selectionEnd);
+              setCode(next);
+              requestAnimationFrame(() => {
+                e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
+              });
+            }
+          }}
+          placeholder="// Write JavaScript here, or pick an algorithm from the sidebar"
           spellCheck={false}
+          aria-label="Code editor"
           style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
             width: '100%',
-            height: '100%',
-            opacity: 0,
-            zIndex: 2,
+            minHeight: '260px',
             fontFamily: 'var(--font-mono)',
             fontSize: '13px',
-            padding: '16px',
-            resize: 'none',
-            cursor: 'text',
+            lineHeight: 1.5,
+            padding: '14px',
+            resize: 'vertical',
+            color: 'var(--text-primary)',
+            background: 'rgba(0, 0, 0, 0.3)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-sm)',
+            outline: 'none',
+            boxSizing: 'border-box',
           }}
         />
-
-        {/* Syntax Highlighted Display */}
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          {code ? (
-            <SyntaxHighlighter
-              language="javascript"
-              style={vscDarkPlus}
-              showLineNumbers
-              wrapLines
-              lineProps={customLineProps}
-              customStyle={{
-                margin: 0,
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '13px',
-                background: 'rgba(0, 0, 0, 0.3)',
-                maxHeight: '300px',
-              }}
-            >
-              {code}
-            </SyntaxHighlighter>
-          ) : (
-            <div
-              style={{
-                padding: '40px 20px',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontStyle: 'italic',
-                fontSize: '13px',
-              }}
-            >
-              👈 Select an algorithm from the sidebar to get started
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </AnimatedCard>
   );
 };

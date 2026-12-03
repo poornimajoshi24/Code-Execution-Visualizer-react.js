@@ -193,7 +193,7 @@ const CallStack = () => {
               >
                 <span style={{ color: 'var(--accent-yellow)' }}>{name}</span>
                 <span style={{ color: 'var(--text-primary)' }}>
-                  {JSON.stringify(info.value)}
+                  {info.value}
                 </span>
               </div>
             ))}

@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { v4 as uuidv4 } from 'uuid';
 
 const useVisualizerStore = create((set, get) => ({
   // ===== CODE STATE =====
@@ -23,8 +22,15 @@ const useVisualizerStore = create((set, get) => ({
   output: [],
 
   // ===== ACTIONS =====
-  setCode: (code) => set({ code }),
-  setSelectedPreset: (preset) => set({ selectedPreset: preset, code: preset.code }),
+  // Editing the code throws away the old run, so stale steps never point at the wrong lines.
+  setCode: (code) => {
+    get().reset();
+    set({ code });
+  },
+  setSelectedPreset: (preset) => {
+    get().reset();
+    set({ selectedPreset: preset, code: preset.code });
+  },
 
   setExecutionSteps: (steps) => set({
     executionSteps: steps,
@@ -42,7 +48,8 @@ const useVisualizerStore = create((set, get) => ({
       callStack: step.callStack || [],
       memoryHeap: step.memoryHeap || {},
       recursionTree: step.recursionTree || null,
-      complexityData: step.complexityData || [],
+      // Each step stores one data point; the chart shows the history up to this step.
+      complexityData: executionSteps.slice(0, index + 1).map((s) => s.complexityData[0]).filter(Boolean),
       activeLineNumber: step.lineNumber,
       variables: step.variables || {},
       output: step.output || [],
@@ -81,26 +88,6 @@ const useVisualizerStore = create((set, get) => ({
     activeLineNumber: null,
     variables: {},
     output: [],
-  }),
-
-  // ===== CALL STACK HELPERS =====
-  pushToCallStack: (frame) => set((state) => ({
-    callStack: [...state.callStack, { ...frame, id: uuidv4() }],
-  })),
-
-  popFromCallStack: () => set((state) => ({
-    callStack: state.callStack.slice(0, -1),
-  })),
-
-  // ===== MEMORY HEAP HELPERS =====
-  allocateMemory: (address, value) => set((state) => ({
-    memoryHeap: { ...state.memoryHeap, [address]: value },
-  })),
-
-  deallocateMemory: (address) => set((state) => {
-    const newHeap = { ...state.memoryHeap };
-    delete newHeap[address];
-    return { memoryHeap: newHeap };
   }),
 }));
 

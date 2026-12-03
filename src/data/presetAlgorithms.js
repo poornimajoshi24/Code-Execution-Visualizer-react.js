@@ -15,7 +15,8 @@ export const presetAlgorithms = [
   return fibonacci(n - 1) + fibonacci(n - 2);
 }
 
-let result = fibonacci(5);`,
+let result = fibonacci(5);
+console.log(result);`,
   },
   {
     id: 'factorial',
@@ -33,7 +34,8 @@ let result = fibonacci(5);`,
   return n * factorial(n - 1);
 }
 
-let result = factorial(5);`,
+let result = factorial(5);
+console.log(result);`,
   },
   {
     id: 'binarySearch',
@@ -59,7 +61,8 @@ let result = factorial(5);`,
 }
 
 let arr = [1, 3, 5, 7, 9, 11, 13, 15];
-let result = binarySearch(arr, 7, 0, arr.length - 1);`,
+let result = binarySearch(arr, 7, 0, arr.length - 1);
+console.log(result);`,
   },
   {
     id: 'mergeSort',
@@ -95,7 +98,8 @@ function merge(left, right) {
   return result.concat(left.slice(i)).concat(right.slice(j));
 }
 
-let result = mergeSort([38, 27, 43, 3, 9, 82, 10]);`,
+let result = mergeSort([38, 27, 43, 3, 9, 82, 10]);
+console.log(result);`,
   },
   {
     id: 'towerOfHanoi',
@@ -108,9 +112,11 @@ let result = mergeSort([38, 27, 43, 3, 9, 82, 10]);`,
     description: 'The classic recursion puzzle — visualize every disk move.',
     code: `function hanoi(n, from, to, aux) {
   if (n === 1) {
-    return "Move disk 1 from " + from + " to " + to;
+    console.log("Move disk 1 from " + from + " to " + to);
+    return;
   }
   hanoi(n - 1, from, aux, to);
+  console.log("Move disk " + n + " from " + from + " to " + to);
   hanoi(n - 1, aux, to, from);
 }
 
@@ -139,7 +145,8 @@ hanoi(3, "A", "C", "B");`,
   return arr;
 }
 
-let result = bubbleSort([64, 34, 25, 12, 22, 11, 90]);`,
+let result = bubbleSort([64, 34, 25, 12, 22, 11, 90]);
+console.log(result);`,
   },
 ];
 

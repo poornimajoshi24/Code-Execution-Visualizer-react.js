@@ -161,7 +161,7 @@ const RecursionTree = () => {
                       fontWeight="700"
                       fontFamily="var(--font-mono)"
                     >
-                      → {JSON.stringify(node.result)}
+                      → {node.result}
                     </text>
                   )}
                 </motion.g>
