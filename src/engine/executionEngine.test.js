@@ -20,6 +20,17 @@ describe('presets', () => {
     expect(last(steps).output).toEqual(['5']);
   });
 
+  test('after a call returns, the highlight goes back to the caller line', () => {
+    const steps = run(presetAlgorithms.find((p) => p.id === 'fibonacci').code);
+    const returns = steps.filter((s) => s.type === 'return');
+    // Inside fibonacci the caller is always line 5 (return fibonacci(n - 1) + ...);
+    // the last return goes back to the top-level call on line 8.
+    returns.slice(0, -1).forEach((s) => expect(s.lineNumber).toBe(5));
+    expect(returns[returns.length - 1].lineNumber).toBe(8);
+    // Line 3 (return n) is only ever highlighted when n <= 1.
+    steps.filter((s) => s.type === 'line' && s.lineNumber === 3).forEach((s) => expect(Number(s.variables.n.value)).toBeLessThanOrEqual(1));
+  });
+
   test('factorial(5) builds a 5-deep stack and returns 120', () => {
     const steps = run(presetAlgorithms.find((p) => p.id === 'factorial').code);
     expect(Math.max(...steps.map((s) => s.callStack.length))).toBe(5);
