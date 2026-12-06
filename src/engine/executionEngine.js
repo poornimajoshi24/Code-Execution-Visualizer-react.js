@@ -282,6 +282,7 @@ class ExecutionEngine {
     this.statementCount = 0;
     this.loopIterations = 0;
     this.currentLine = null;
+    this.programLine = null;
     this.nextId = 1;
   }
 
@@ -332,6 +333,10 @@ class ExecutionEngine {
       __line(line) {
         self.statementCount += 1;
         self.currentLine = line;
+        // Each frame remembers its own current line, so after a call returns
+        // the highlight goes back to the caller's line instead of the callee's.
+        if (self.frames.length) self.frames[self.frames.length - 1].line = line;
+        else self.programLine = line;
         self.recordStep({ type: 'line', lineNumber: line, description: `Line ${line}` });
       },
 
@@ -375,6 +380,7 @@ class ExecutionEngine {
           status: 'active',
           address: `0x${(0x1000 + id * 0x20).toString(16).toUpperCase()}`,
           vars,
+          line,
           argsSize: Object.values(args).reduce((s, v) => s + estimateSize(v), 0),
         });
 
@@ -418,6 +424,8 @@ class ExecutionEngine {
 
       __exit() {
         const frame = self.frames.pop();
+        const caller = self.frames[self.frames.length - 1];
+        self.currentLine = caller ? caller.line : self.programLine;
         const node = self.treeStack.pop();
         if (node) {
           node.status = 'resolved';
