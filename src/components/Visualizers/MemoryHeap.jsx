@@ -3,145 +3,53 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AnimatedCard from '../Common/AnimatedCard';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
+/** Memory: one cell per stack frame, plus arrays and objects held by variables. */
 const MemoryHeap = () => {
   const { memoryHeap } = useVisualizerStore();
   const entries = Object.entries(memoryHeap);
-
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'stack-frame':
-        return 'var(--accent-purple)';
-      case 'reference':
-        return 'var(--accent-blue)';
-      case 'primitive':
-        return 'var(--accent-green)';
-      default:
-        return 'var(--accent-orange)';
-    }
-  };
-
-  const totalSize = entries.reduce((sum, [, val]) => {
-    const sizeStr = val.size || '0 bytes';
-    return sum + parseInt(sizeStr);
-  }, 0);
+  const totalSize = entries.reduce((sum, [, val]) => sum + (parseInt(val.size, 10) || 0), 0);
 
   return (
-    <AnimatedCard
-      title="Memory Heap"
-      icon="🧠"
-      glowColor="var(--accent-green)"
-      delay={0.2}
-    >
+    <AnimatedCard title="Memory" meta={entries.length ? `${totalSize} bytes` : 'Free'} tone="sand" delay={0.34}>
       {entries.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '20px',
-            color: 'var(--text-secondary)',
-            fontSize: '13px',
-          }}
-        >
-          <div style={{ fontSize: '30px', marginBottom: '8px' }}>💤</div>
-          No memory allocated yet
+        <div className="empty">
+          <span className="empty-title">Nothing allocated</span>
+          Stack frames and arrays show up here while they exist.
         </div>
       ) : (
         <>
-          <div style={{ marginBottom: '12px' }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: '11px',
-                color: 'var(--text-secondary)',
-                marginBottom: '4px',
-              }}
-            >
-              <span>Allocated Memory</span>
-              <span>{totalSize} bytes</span>
+          <div className="mem-meter">
+            <div className="mem-meter-top">
+              <span>
+                {entries.length} {entries.length === 1 ? 'block' : 'blocks'} in use
+              </span>
+              <b>{totalSize} bytes</b>
             </div>
-            <div
-              style={{
-                height: '6px',
-                background: 'rgba(255,255,255,0.05)',
-                borderRadius: '3px',
-                overflow: 'hidden',
-              }}
-            >
-              <motion.div
-                animate={{ width: `${Math.min((totalSize / 500) * 100, 100)}%` }}
-                style={{
-                  height: '100%',
-                  background: 'var(--gradient-primary)',
-                  borderRadius: '3px',
-                }}
-              />
+            <div className="mem-bar">
+              <motion.div className="mem-bar-fill" animate={{ width: `${Math.min((totalSize / 500) * 100, 100)}%` }} transition={{ duration: 0.4 }} />
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-              gap: '8px',
-              maxHeight: '150px',
-              overflow: 'auto',
-            }}
-          >
-            <AnimatePresence>
-              {entries.map(([address, data]) => {
-                const color = getTypeColor(data.type);
-                return (
-                  <motion.div
-                    key={address}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0, opacity: 0 }}
-                    whileHover={{ scale: 1.05 }}
-                    style={{
-                      padding: '10px',
-                      background: `${color}10`,
-                      border: `1px solid ${color}40`,
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '11px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        color: color,
-                        fontWeight: 600,
-                        marginBottom: '4px',
-                      }}
-                    >
-                      {address}
-                    </div>
-                    <div style={{ color: 'var(--text-secondary)' }}>
-                      {data.function || data.name || 'unknown'}
-                    </div>
-                    <div
-                      style={{
-                        color: 'var(--text-primary)',
-                        fontFamily: 'var(--font-mono)',
-                        marginTop: '2px',
-                        wordBreak: 'break-all',
-                      }}
-                    >
-                      {typeof data.value !== 'undefined'
-                        ? JSON.stringify(data.value).slice(0, 30)
-                        : data.type}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: '4px',
-                        fontSize: '10px',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      {data.size}
-                    </div>
-                  </motion.div>
-                );
-              })}
+          <div className="mem-grid">
+            <AnimatePresence initial={false} mode="popLayout">
+              {entries.map(([address, data]) => (
+                <motion.div
+                  key={address}
+                  layout
+                  className={`mem-cell kind-${data.type}`}
+                  initial={{ opacity: 0, scale: 0.85, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.85 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                >
+                  <div className="mem-addr">{address}</div>
+                  <div className="mem-name">
+                    {data.type === 'stack-frame' ? `frame of ${data.function}()` : data.name || 'unknown'}
+                  </div>
+                  {typeof data.value !== 'undefined' && <div className="mem-value">{String(data.value).slice(0, 40)}</div>}
+                  <div className="mem-size">{data.size}</div>
+                </motion.div>
+              ))}
             </AnimatePresence>
           </div>
         </>

@@ -3,99 +3,72 @@ import { motion } from 'framer-motion';
 import { getCategorizedPresets } from '../../data/presetAlgorithms';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
+const BrandMark = () => (
+  <svg className="brand-mark" viewBox="0 0 38 38" aria-hidden="true">
+    <rect x="0.5" y="0.5" width="37" height="37" rx="11" fill="#2a1e19" />
+    <path d="M19 12 L12 24 M19 12 L26 24" stroke="#c5a58c" strokeWidth="1.5" fill="none" />
+    <circle cx="19" cy="11" r="3.4" fill="#b26b52" />
+    <circle cx="12" cy="25" r="3" fill="#f1e4d4" />
+    <circle cx="26" cy="25" r="3" fill="#a7a58b" />
+  </svg>
+);
+
+/** Left rail: the algorithm presets, grouped by category. */
 const Sidebar = () => {
   const { selectedPreset, setSelectedPreset } = useVisualizerStore();
   const categories = getCategorizedPresets();
 
   return (
-    <div
-      style={{
-        width: '280px',
-        minWidth: '280px',
-        background: 'var(--bg-secondary)',
-        borderRight: '1px solid var(--border-color)',
-        padding: '20px 16px',
-        overflowY: 'auto',
-        height: 'calc(100vh - 57px)',
-      }}
-    >
-      <h2
-        style={{
-          fontSize: '12px',
-          textTransform: 'uppercase',
-          letterSpacing: '2px',
-          color: 'var(--text-secondary)',
-          marginBottom: '20px',
-        }}
-      >
-        📚 Algorithms
-      </h2>
-
-      {Object.entries(categories).map(([category, presets]) => (
-        <div key={category} style={{ marginBottom: '24px' }}>
-          <h3
-            style={{
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '1.5px',
-              color: 'var(--accent-purple)',
-              marginBottom: '10px',
-              fontWeight: 600,
-            }}
-          >
-            {category}
-          </h3>
-
-          {presets.map((preset) => (
-            <motion.button
-              key={preset.id}
-              onClick={() => setSelectedPreset(preset)}
-              whileHover={{ x: 4 }}
-              whileTap={{ scale: 0.98 }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                width: '100%',
-                padding: '10px 12px',
-                marginBottom: '4px',
-                background:
-                  selectedPreset?.id === preset.id
-                    ? 'rgba(123, 97, 255, 0.15)'
-                    : 'transparent',
-                border:
-                  selectedPreset?.id === preset.id
-                    ? '1px solid rgba(123, 97, 255, 0.4)'
-                    : '1px solid transparent',
-                borderRadius: 'var(--radius-sm)',
-                color:
-                  selectedPreset?.id === preset.id
-                    ? 'var(--accent-blue)'
-                    : 'var(--text-primary)',
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontSize: '13px',
-                transition: 'var(--transition)',
-              }}
-            >
-              <span style={{ fontSize: '18px' }}>{preset.icon}</span>
-              <div>
-                <div style={{ fontWeight: 500 }}>{preset.name}</div>
-                <div
-                  style={{
-                    fontSize: '10px',
-                    color: 'var(--text-secondary)',
-                    marginTop: '2px',
-                  }}
-                >
-                  {preset.timeComplexity} • {preset.difficulty}
-                </div>
-              </div>
-            </motion.button>
-          ))}
+    <nav className="rail" aria-label="Algorithms">
+      <div className="brand">
+        <BrandMark />
+        <div>
+          <div className="brand-name">Execution Visualizer</div>
+          <div className="brand-sub">Step through JavaScript</div>
         </div>
-      ))}
-    </div>
+      </div>
+
+      <h2 className="rail-title">Algorithms</h2>
+
+      <div className="rail-groups">
+        {Object.entries(categories).map(([category, presets]) => (
+          <div key={category} className="rail-group">
+            <h3 className="rail-group-name">{category}</h3>
+            {presets.map((preset) => {
+              const active = selectedPreset?.id === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="rail-item"
+                  onClick={() => setSelectedPreset(preset)}
+                  aria-current={active ? 'true' : undefined}
+                >
+                  {active && (
+                    <>
+                      <motion.span layoutId="rail-active" className="rail-item-active-bg" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />
+                      <motion.span layoutId="rail-bar" className="rail-item-active-bar" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />
+                    </>
+                  )}
+                  <span className="rail-item-name">{preset.name}</span>
+                  <span className="rail-item-meta">
+                    {preset.timeComplexity}, {preset.difficulty.toLowerCase()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div className="rail-foot">
+        Pick an algorithm or write your own code, then press Execute.
+        <br />
+        <a href="https://github.com/poornimajoshi24/Code-Execution-Visualizer-react.js" target="_blank" rel="noopener noreferrer">
+          Source on GitHub
+        </a>
+      </div>
+    </nav>
   );
 };
 

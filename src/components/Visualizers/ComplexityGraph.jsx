@@ -1,16 +1,7 @@
-import React, { useMemo } from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
-import AnimatedCard from "../Common/AnimatedCard";
-import useVisualizerStore from "../../store/useVisualizerStore";
+import React, { useMemo } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import AnimatedCard from '../Common/AnimatedCard';
+import useVisualizerStore from '../../store/useVisualizerStore';
 
 /**
  * Execution profile: real measurements from the run, not theoretical curves.
@@ -21,52 +12,62 @@ const ComplexityGraph = () => {
   const { complexityData, selectedPreset } = useVisualizerStore();
 
   const chartData = useMemo(
-    () =>
-      complexityData.map((point) => ({
-        step: point.step,
-        "Statements executed": point.operations,
-        "Stack depth": point.depth,
-      })),
-    [complexityData],
+    () => complexityData.map((point) => ({ step: point.step, 'Statements executed': point.operations, 'Stack depth': point.depth })),
+    [complexityData]
   );
-
-  const totalStatements = chartData.length ? chartData[chartData.length - 1]["Statements executed"] : 0;
-  const maxDepth = chartData.reduce((m, p) => Math.max(m, p["Stack depth"]), 0);
+  const totalStatements = chartData.length ? chartData[chartData.length - 1]['Statements executed'] : 0;
+  const maxDepth = chartData.reduce((m, p) => Math.max(m, p['Stack depth']), 0);
+  const axis = { fill: '#805b49', fontSize: 11, fontFamily: 'Manrope, sans-serif' };
 
   return (
-    <AnimatedCard title="Execution Profile" icon="📊" glowColor="var(--accent-yellow)" delay={0.4}>
+    <AnimatedCard title="Profile" meta={chartData.length ? `${chartData.length} steps measured` : 'No data'} tone="surface" delay={0.42}>
       {chartData.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "20px", color: "var(--text-secondary)", fontSize: "13px" }}>
-          Run the code to see how much work it does at each step
+        <div className="empty">
+          <span className="empty-title">No measurements yet</span>
+          Run the code to see how much work it does at each step.
         </div>
       ) : (
         <>
-          <div style={{ display: "flex", gap: "16px", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "8px" }}>
-            <span>Statements: <strong style={{ color: "var(--text-primary)" }}>{totalStatements}</strong></span>
-            <span>Max stack depth: <strong style={{ color: "var(--text-primary)" }}>{maxDepth}</strong></span>
+          <div className="profile-stats">
+            <div>
+              <span className="stat-num">{totalStatements}</span>
+              <span className="stat-label">statements</span>
+            </div>
+            <div>
+              <span className="stat-num">{maxDepth}</span>
+              <span className="stat-label">max stack depth</span>
+            </div>
             {selectedPreset && (
-              <span>Expected: <strong style={{ color: "var(--text-primary)" }}>{selectedPreset.timeComplexity}</strong></span>
+              <div>
+                <span className="stat-num" style={{ fontFamily: 'var(--font-mono)', fontSize: 22, lineHeight: '34px' }}>
+                  {selectedPreset.timeComplexity}
+                </span>
+                <span className="stat-label">expected time</span>
+              </div>
             )}
           </div>
-          <ResponsiveContainer width="100%" height={160}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-              <XAxis dataKey="step" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
-              <YAxis yAxisId="ops" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
-              <YAxis yAxisId="depth" orientation="right" allowDecimals={false} tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--border-color)" />
+          <ResponsiveContainer width="100%" height={190}>
+            <LineChart data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
+              <CartesianGrid stroke="rgba(73, 53, 45, 0.1)" vertical={false} />
+              <XAxis dataKey="step" tick={axis} stroke="rgba(73, 53, 45, 0.25)" tickLine={false} />
+              <YAxis yAxisId="ops" tick={axis} stroke="transparent" tickLine={false} />
+              <YAxis yAxisId="depth" orientation="right" allowDecimals={false} tick={axis} stroke="transparent" tickLine={false} />
               <Tooltip
-                contentStyle={{
-                  background: "var(--bg-card)",
-                  border: "1px solid var(--border-color)",
-                  borderRadius: "8px",
-                  fontSize: "11px",
-                }}
+                contentStyle={{ background: '#fff9f0', border: '1px solid rgba(73,53,45,0.18)', borderRadius: 12, fontSize: 12, color: '#49352d' }}
+                labelFormatter={(s) => `Step ${s}`}
               />
-              <Legend wrapperStyle={{ fontSize: "10px" }} />
-              <Line yAxisId="ops" type="monotone" dataKey="Statements executed" stroke="var(--accent-blue)" strokeWidth={2} dot={false} isAnimationActive={false} />
-              <Line yAxisId="depth" type="stepAfter" dataKey="Stack depth" stroke="var(--accent-orange)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="ops" type="monotone" dataKey="Statements executed" stroke="#805b49" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="depth" type="stepAfter" dataKey="Stack depth" stroke="#b26b52" strokeWidth={2} dot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
+          <div className="tree-legend" style={{ marginTop: 4 }}>
+            <span>
+              <i style={{ borderColor: '#805b49', background: '#805b49', height: 3, borderRadius: 2 }} /> Statements executed (left axis)
+            </span>
+            <span>
+              <i style={{ borderColor: '#b26b52', background: '#b26b52', height: 3, borderRadius: 2 }} /> Stack depth (right axis)
+            </span>
+          </div>
         </>
       )}
     </AnimatedCard>

@@ -115,3 +115,9 @@ test('formatValue', () => {
   expect(formatValue([1, 'a', { b: null }])).toBe('[1, "a", {b: null}]');
   expect(formatValue(undefined)).toBe('undefined');
 });
+
+test('console.warn and console.info are captured instead of crashing', () => {
+  const steps = new ExecutionEngine().execute("console.warn('low'); console.info('fyi'); console.log('ok');");
+  expect(steps.some((s) => s.type === 'error')).toBe(false);
+  expect(steps[steps.length - 1].output).toEqual(['Warning: low', 'fyi', 'ok']);
+});

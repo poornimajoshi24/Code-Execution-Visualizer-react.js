@@ -448,6 +448,13 @@ class ExecutionEngine {
         error: (...args) => {
           self.output.push(`Error: ${args.map((a) => (typeof a === 'string' ? a : formatValue(a))).join(' ')}`);
         },
+        // warn/info used to be missing, so calling them crashed the user's program.
+        warn: (...args) => {
+          self.output.push(`Warning: ${args.map((a) => (typeof a === 'string' ? a : formatValue(a))).join(' ')}`);
+        },
+        info: (...args) => {
+          self.output.push(args.map((a) => (typeof a === 'string' ? a : formatValue(a))).join(' '));
+        },
       },
     };
   }
