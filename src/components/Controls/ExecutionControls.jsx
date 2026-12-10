@@ -1,224 +1,163 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import {
-  FiPlay,
-  FiPause,
-  FiSkipForward,
-  FiSkipBack,
-  FiRotateCcw,
-  FiZap,
-  FiEdit2,
-} from 'react-icons/fi';
+import React, { useRef } from 'react';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { FiPlay, FiPause, FiSkipForward, FiSkipBack, FiRotateCcw, FiEdit2 } from 'react-icons/fi';
 import useVisualizerStore from '../../store/useVisualizerStore';
 import useExecutionPlayer from '../../hooks/useExecutionPlayer';
 
-const ExecutionControls = () => {
-  const {
-    isPlaying,
-    playSpeed,
-    setPlaySpeed,
-    currentStepIndex,
-    executionSteps,
-    isExecuting,
-  } = useVisualizerStore();
+const SPEEDS = [
+  { label: '0.5x', value: 2000 },
+  { label: '1x', value: 1000 },
+  { label: '2x', value: 500 },
+  { label: '4x', value: 250 },
+];
 
-  const { executeCode, play, pause, restart, isAtEnd, isAtStart, progress } =
-    useExecutionPlayer();
+/** Execute button that leans a little toward the cursor. */
+const MagneticButton = ({ children, ...props }) => {
+  const ref = useRef(null);
+  const x = useSpring(useMotionValue(0), { stiffness: 250, damping: 18 });
+  const y = useSpring(useMotionValue(0), { stiffness: 250, damping: 18 });
 
-  const { nextStep, prevStep, reset } = useVisualizerStore();
-
-  const speedOptions = [
-    { label: '0.5x', value: 2000 },
-    { label: '1x', value: 1000 },
-    { label: '2x', value: 500 },
-    { label: '4x', value: 250 },
-  ];
+  const onMove = (e) => {
+    const r = ref.current.getBoundingClientRect();
+    x.set((e.clientX - (r.left + r.width / 2)) * 0.18);
+    y.set((e.clientY - (r.top + r.height / 2)) * 0.25);
+  };
+  const onLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        padding: '12px 20px',
-        background: 'rgba(17, 17, 40, 0.6)',
-        borderBottom: '1px solid var(--border-color)',
-      }}
-    >
-      {/* Execute Button */}
-      <motion.button
-        onClick={executeCode}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        disabled={isExecuting}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 20px',
-          background: 'var(--gradient-primary)',
-          border: 'none',
-          borderRadius: '8px',
-          color: 'white',
-          fontWeight: 600,
-          fontSize: '13px',
-          cursor: isExecuting ? 'wait' : 'pointer',
-          opacity: isExecuting ? 0.6 : 1,
-        }}
-      >
-        <FiZap size={16} />
-        {isExecuting ? 'Executing...' : 'Execute'}
-      </motion.button>
-
-      {/* Divider */}
-      <div
-        style={{
-          width: '1px',
-          height: '30px',
-          background: 'var(--border-color)',
-        }}
-      />
-
-      {/* Playback Controls */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        <ControlButton
-          onClick={reset}
-          disabled={executionSteps.length === 0}
-          title="Reset (edit code)"
-        >
-          <FiEdit2 size={16} />
-        </ControlButton>
-
-        <ControlButton
-          onClick={restart}
-          disabled={executionSteps.length === 0}
-          title="Restart"
-        >
-          <FiRotateCcw size={16} />
-        </ControlButton>
-
-        <ControlButton
-          onClick={prevStep}
-          disabled={isAtStart || executionSteps.length === 0}
-          title="Previous Step"
-        >
-          <FiSkipBack size={16} />
-        </ControlButton>
-
-        <ControlButton
-          onClick={isPlaying ? pause : play}
-          disabled={executionSteps.length === 0 && !isPlaying}
-          title={isPlaying ? 'Pause' : 'Play'}
-          primary
-        >
-          {isPlaying ? <FiPause size={18} /> : <FiPlay size={18} />}
-        </ControlButton>
-
-        <ControlButton
-          onClick={nextStep}
-          disabled={isAtEnd || executionSteps.length === 0}
-          title="Next Step"
-        >
-          <FiSkipForward size={16} />
-        </ControlButton>
-      </div>
-
-      {/* Speed Controls */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        {speedOptions.map((option) => (
-          <motion.button
-            key={option.value}
-            onClick={() => setPlaySpeed(option.value)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            style={{
-              padding: '4px 10px',
-              background:
-                playSpeed === option.value
-                  ? 'rgba(0, 212, 255, 0.2)'
-                  : 'transparent',
-              border:
-                playSpeed === option.value
-                  ? '1px solid rgba(0, 212, 255, 0.5)'
-                  : '1px solid var(--border-color)',
-              borderRadius: '6px',
-              color:
-                playSpeed === option.value
-                  ? 'var(--accent-blue)'
-                  : 'var(--text-secondary)',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {option.label}
-          </motion.button>
-        ))}
-      </div>
-
-      {/* Progress Bar */}
-      <div
-        style={{
-          flex: 1,
-          height: '4px',
-          background: 'var(--border-color)',
-          borderRadius: '2px',
-          overflow: 'hidden',
-        }}
-      >
-        <motion.div
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.3 }}
-          style={{
-            height: '100%',
-            background: 'var(--gradient-primary)',
-            borderRadius: '2px',
-          }}
-        />
-      </div>
-
-      {/* Step Counter */}
-      <span style={{ fontSize: '12px', color: 'var(--text-secondary)', minWidth: '80px', textAlign: 'right' }}>
-        {executionSteps.length > 0
-          ? `${currentStepIndex + 1} / ${executionSteps.length}`
-          : 'No steps'}
-      </span>
-    </div>
+    <motion.button ref={ref} style={{ x, y }} onMouseMove={onMove} onMouseLeave={onLeave} whileTap={{ scale: 0.96 }} {...props}>
+      {children}
+    </motion.button>
   );
 };
 
-// Reusable control button component
-const ControlButton = ({ children, onClick, disabled, title, primary }) => (
+const ControlButton = ({ children, onClick, disabled, title, className = '' }) => (
   <motion.button
+    type="button"
+    className={`ctrl ${className}`}
     onClick={onClick}
     disabled={disabled}
     title={title}
-    whileHover={{ scale: disabled ? 1 : 1.1 }}
-    whileTap={{ scale: disabled ? 1 : 0.9 }}
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: primary ? '40px' : '34px',
-      height: primary ? '40px' : '34px',
-      background: primary
-        ? 'rgba(123, 97, 255, 0.2)'
-        : 'rgba(255, 255, 255, 0.05)',
-      border: primary
-        ? '1px solid rgba(123, 97, 255, 0.5)'
-        : '1px solid var(--border-color)',
-      borderRadius: '50%',
-      color: disabled
-        ? 'var(--text-secondary)'
-        : primary
-        ? 'var(--accent-purple)'
-        : 'var(--text-primary)',
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      opacity: disabled ? 0.4 : 1,
-    }}
+    aria-label={title}
+    whileTap={disabled ? undefined : { scale: 0.9 }}
   >
     {children}
   </motion.button>
 );
+
+/** Sticky toolbar: run, playback, speed, and a progress track you can click to jump to a step. */
+const ExecutionControls = () => {
+  const { isPlaying, playSpeed, setPlaySpeed, currentStepIndex, executionSteps, isExecuting, currentStep, nextStep, prevStep, reset, goToStep } =
+    useVisualizerStore();
+  const { executeCode, play, pause, restart, isAtEnd, isAtStart, progress } = useExecutionPlayer();
+  const hasSteps = executionSteps.length > 0;
+  const trackRef = useRef(null);
+
+  const seek = (clientX) => {
+    if (!hasSteps) return;
+    const r = trackRef.current.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    goToStep(Math.round(fraction * (executionSteps.length - 1)));
+  };
+
+  const onTrackKey = (e) => {
+    if (!hasSteps) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      nextStep();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      prevStep();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToStep(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToStep(executionSteps.length - 1);
+    }
+  };
+
+  const narration = currentStep?.description || (hasSteps ? '' : 'Press Execute to record every step');
+  const isError = currentStep?.type === 'error';
+
+  return (
+    <div className="toolbar" role="toolbar" aria-label="Execution controls">
+      <MagneticButton type="button" className="btn-run" onClick={executeCode} disabled={isExecuting}>
+        <span className="btn-run-dot" aria-hidden="true" />
+        {isExecuting ? 'Executing…' : 'Execute'}
+      </MagneticButton>
+
+      <div className="ctrls">
+        <ControlButton onClick={reset} disabled={!hasSteps} title="Reset (edit code)">
+          <FiEdit2 size={16} />
+        </ControlButton>
+        <ControlButton onClick={restart} disabled={!hasSteps} title="Restart">
+          <FiRotateCcw size={16} />
+        </ControlButton>
+        <ControlButton onClick={prevStep} disabled={isAtStart || !hasSteps} title="Previous step">
+          <FiSkipBack size={16} />
+        </ControlButton>
+        <ControlButton
+          onClick={isPlaying ? pause : play}
+          disabled={!hasSteps && !isPlaying}
+          title={isPlaying ? 'Pause' : 'Play'}
+          className={`ctrl-play ${isPlaying ? 'is-playing' : ''}`}
+        >
+          {isPlaying ? <FiPause size={18} /> : <FiPlay size={18} style={{ marginLeft: 2 }} />}
+        </ControlButton>
+        <ControlButton onClick={nextStep} disabled={isAtEnd || !hasSteps} title="Next step">
+          <FiSkipForward size={16} />
+        </ControlButton>
+      </div>
+
+      <div className="speeds" role="group" aria-label="Playback speed">
+        {SPEEDS.map((option) => {
+          const active = playSpeed === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`speed ${active ? 'is-active' : ''}`}
+              onClick={() => setPlaySpeed(option.value)}
+              aria-pressed={active}
+            >
+              {active && <motion.span layoutId="speed-pill" className="speed-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="progress">
+        <div className="progress-narration">
+          <b className={isError ? 'is-error' : ''} title={narration}>
+            {narration}
+          </b>
+          <span>{hasSteps ? `${currentStepIndex + 1} / ${executionSteps.length}` : 'No steps'}</span>
+        </div>
+        <div
+          ref={trackRef}
+          className="track"
+          role="slider"
+          tabIndex={hasSteps ? 0 : -1}
+          aria-label="Step"
+          aria-disabled={!hasSteps}
+          aria-valuemin={1}
+          aria-valuemax={Math.max(1, executionSteps.length)}
+          aria-valuenow={Math.max(1, currentStepIndex + 1)}
+          onClick={(e) => seek(e.clientX)}
+          onKeyDown={onTrackKey}
+        >
+          <div className="track-rail" />
+          <motion.div className="track-fill" animate={{ width: `${progress}%` }} transition={{ duration: 0.3, ease: 'easeOut' }} />
+          {hasSteps && <motion.div className="track-knob" animate={{ left: `${progress}%` }} transition={{ duration: 0.3, ease: 'easeOut' }} />}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default ExecutionControls;

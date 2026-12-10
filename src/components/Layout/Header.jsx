@@ -1,94 +1,60 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { FiGithub, FiCpu, FiZap } from 'react-icons/fi';
+import { AnimatePresence, motion } from 'framer-motion';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
+/** Splits "Fibonacci (Recursive)" into a title and a qualifier. */
+const splitName = (name) => {
+  const match = name.match(/^(.*?)\s*\((.+)\)$/);
+  return match ? { title: match[1], qualifier: match[2] } : { title: name, qualifier: null };
+};
+
+/** Masthead: the algorithm being studied, in large type, with the step counter beside it. */
 const Header = () => {
-  const { currentStepIndex, executionSteps } = useVisualizerStore();
+  const { selectedPreset, currentStepIndex, executionSteps } = useVisualizerStore();
+  const { title, qualifier } = selectedPreset ? splitName(selectedPreset.name) : { title: 'Your own code', qualifier: null };
+  const hasRun = executionSteps.length > 0;
 
   return (
-    <motion.header
-      initial={{ y: -60 }}
-      animate={{ y: 0 }}
-      transition={{ type: 'spring', stiffness: 100 }}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 24px',
-        background: 'rgba(17, 17, 40, 0.9)',
-        backdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--border-color)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-      }}
-    >
-      {/* Logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-        >
-          <FiCpu size={28} color="var(--accent-purple)" />
-        </motion.div>
-        <div>
-          <h1
-            style={{
-              fontSize: '18px',
-              fontWeight: 700,
-              background: 'var(--gradient-primary)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+    <header className="masthead">
+      <div>
+        <AnimatePresence mode="wait">
+          <motion.h1
+            key={title}
+            className="masthead-title"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            Code Execution Visualizer
-          </h1>
-          <p style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-            See how your code <em>really</em> runs
-          </p>
-        </div>
-      </div>
-
-      {/* Status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-        {executionSteps.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              background: 'rgba(0, 212, 255, 0.1)',
-              borderRadius: '20px',
-              border: '1px solid rgba(0, 212, 255, 0.3)',
-            }}
-          >
-            <FiZap size={14} color="var(--accent-blue)" />
-            <span style={{ fontSize: '13px', color: 'var(--accent-blue)' }}>
-              Step {currentStepIndex + 1} / {executionSteps.length}
-            </span>
-          </motion.div>
+            {title}
+          </motion.h1>
+        </AnimatePresence>
+        <p className="masthead-desc">
+          {selectedPreset
+            ? selectedPreset.description
+            : 'Write any JavaScript, press Execute, and watch the call stack, recursion tree, variables and memory change one statement at a time.'}
+        </p>
+        {selectedPreset && (
+          <div className="masthead-facts">
+            {qualifier && <span className="fact">{qualifier}</span>}
+            <span className="fact">Time <strong>{selectedPreset.timeComplexity}</strong></span>
+            <span className="fact">Space <strong>{selectedPreset.spaceComplexity}</strong></span>
+            <span className="fact">{selectedPreset.difficulty}</span>
+          </div>
         )}
-
-        <motion.a
-          href="https://github.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
-          style={{
-            color: 'var(--text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <FiGithub size={20} />
-        </motion.a>
       </div>
-    </motion.header>
+
+      <div className="stepcount" aria-live="polite">
+        {hasRun ? (
+          <>
+            <span className="stepcount-now">{currentStepIndex + 1}</span>
+            <span className="stepcount-total">step of {executionSteps.length}</span>
+          </>
+        ) : (
+          <span className="stepcount-total">Not run yet</span>
+        )}
+      </div>
+    </header>
   );
 };
 

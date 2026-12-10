@@ -1,126 +1,136 @@
-import React from 'react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import React, { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import AnimatedCard from '../Common/AnimatedCard';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
-const CodeEditor = () => {
-  const { code, setCode, activeLineNumber, selectedPreset, currentStepIndex } = useVisualizerStore();
-  const isStepping = currentStepIndex >= 0;
+const LINE_HEIGHT = 22;
+const PADDING_TOP = 12;
 
-  // Custom style to highlight the active line
-  const customLineProps = (lineNumber) => {
-    const style = { display: 'block', width: '100%' };
-    if (lineNumber === activeLineNumber) {
-      style.backgroundColor = 'rgba(0, 212, 255, 0.15)';
-      style.borderLeft = '3px solid var(--accent-blue)';
-      style.paddingLeft = '8px';
+const KEYWORDS = new Set(
+  'const let var function return if else for while do break continue new class extends this of in typeof instanceof true false null undefined switch case default try catch finally throw'.split(
+    ' '
+  )
+);
+const TOKEN = /(\/\/.*$|\/\*.*?\*\/|`(?:\\.|[^`])*`|'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*|[{}()[\];,.=+\-*/<>!&|?:%]+)/g;
+
+/** Splits one line of JavaScript into coloured tokens (enough for highlighting, not a full parser). */
+export function tokenizeLine(line) {
+  const parts = [];
+  let last = 0;
+  line.replace(TOKEN, (match, _g, offset) => {
+    if (offset > last) parts.push({ text: line.slice(last, offset) });
+    let kind = 'punct';
+    if (match.startsWith('//') || match.startsWith('/*')) kind = 'comment';
+    else if (/^[`'"]/.test(match)) kind = 'string';
+    else if (/^\d/.test(match)) kind = 'number';
+    else if (/^[A-Za-z_$]/.test(match)) {
+      if (KEYWORDS.has(match)) kind = 'keyword';
+      else kind = /^\s*\(/.test(line.slice(offset + match.length)) ? 'fn' : null;
     }
-    return { style };
+    parts.push({ text: match, kind });
+    last = offset + match.length;
+    return match;
+  });
+  if (last < line.length) parts.push({ text: line.slice(last) });
+  return parts;
+}
+
+const CodeEditor = () => {
+  const { code, setCode, activeLineNumber, currentStepIndex, currentStep } = useVisualizerStore();
+  const isStepping = currentStepIndex >= 0;
+  const lines = useMemo(() => code.split('\n'), [code]);
+  const gutterCount = Math.max(lines.length, 12);
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const { selectionStart, selectionEnd } = e.target;
+      const next = code.slice(0, selectionStart) + '  ' + code.slice(selectionEnd);
+      setCode(next);
+      requestAnimationFrame(() => {
+        e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
+      });
+    }
   };
 
   return (
     <AnimatedCard
-      title="Code Editor"
-      icon="📝"
-      glowColor="var(--accent-blue)"
-      delay={0}
+      title="Source"
+      meta={isStepping ? 'Read only while stepping' : 'JavaScript'}
+      tone="espresso"
+      panelClassName="editor"
+      delay={0.1}
+      overlay={
+      <div className="overlay-card" aria-live="polite">
+          {isStepping && activeLineNumber ? (
+            <>
+              <strong>Line {activeLineNumber}</strong>
+              {currentStep?.type === 'error' ? 'stopped with an error' : 'running now'}
+            </>
+          ) : (
+            <>
+              <strong>{lines.length} {lines.length === 1 ? 'line' : 'lines'}</strong>
+              ready to edit
+            </>
+          )}
+        </div>
+      }
     >
-      {/* Algorithm Info */}
-      {selectedPreset && (
-        <div
-          style={{
-            padding: '10px 14px',
-            marginBottom: '12px',
-            background: 'rgba(123, 97, 255, 0.08)',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid rgba(123, 97, 255, 0.2)',
-          }}
-        >
-          <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-            {selectedPreset.icon} {selectedPreset.name}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-            {selectedPreset.description}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              gap: '16px',
-              marginTop: '6px',
-              fontSize: '11px',
-            }}
-          >
-            <span style={{ color: 'var(--accent-green)' }}>
-              Time: {selectedPreset.timeComplexity}
-            </span>
-            <span style={{ color: 'var(--accent-orange)' }}>
-              Space: {selectedPreset.spaceComplexity}
-            </span>
-          </div>
-        </div>
-      )}
+      <div className="editor-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <span>program.js</span>
+      </div>
 
-      {/* While a run is being played back, show the highlighted, read-only view with the
-          active line marked. Otherwise show a plain, visible editor. (The old version hid an
-          invisible textarea over the highlighter, so the cursor never lined up with the text.) */}
-      {isStepping ? (
-        <div>
-          <SyntaxHighlighter
-            language="javascript"
-            style={vscDarkPlus}
-            showLineNumbers
-            wrapLines
-            lineProps={customLineProps}
-            customStyle={{
-              margin: 0,
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '13px',
-              background: 'rgba(0, 0, 0, 0.3)',
-              maxHeight: '320px',
-            }}
-          >
-            {code}
-          </SyntaxHighlighter>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-            Editing the code clears the current run. Press the ✎ Reset button to edit.
-          </div>
+      <div className="editor-body" style={{ position: 'relative' }}>
+        <div className="gutter" aria-hidden="true">
+          {Array.from({ length: isStepping ? lines.length : gutterCount }, (_, i) => (
+            <div key={i}>{i + 1}</div>
+          ))}
         </div>
-      ) : (
-        <textarea
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              const { selectionStart, selectionEnd } = e.target;
-              const next = code.slice(0, selectionStart) + '  ' + code.slice(selectionEnd);
-              setCode(next);
-              requestAnimationFrame(() => {
-                e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
-              });
-            }
-          }}
-          placeholder="// Write JavaScript here, or pick an algorithm from the sidebar"
-          spellCheck={false}
-          aria-label="Code editor"
-          style={{
-            width: '100%',
-            minHeight: '260px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '13px',
-            lineHeight: 1.5,
-            padding: '14px',
-            resize: 'vertical',
-            color: 'var(--text-primary)',
-            background: 'rgba(0, 0, 0, 0.3)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-sm)',
-            outline: 'none',
-            boxSizing: 'border-box',
-          }}
-        />
-      )}
+
+        {isStepping ? (
+          <div className="code-lines">
+            {lines.map((line, i) => (
+              <div key={i} className="code-line">
+                {tokenizeLine(line).map((t, j) =>
+                  t.kind ? (
+                    <span key={j} className={`tk-${t.kind}`}>
+                      {t.text}
+                    </span>
+                  ) : (
+                    <React.Fragment key={j}>{t.text}</React.Fragment>
+                  )
+                )}
+                {line === '' && ' '}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <textarea
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="// Write JavaScript here, or pick an algorithm from the list"
+            spellCheck={false}
+            aria-label="Code editor"
+            style={{ height: gutterCount * LINE_HEIGHT }}
+          />
+        )}
+
+        {isStepping && activeLineNumber && (
+          <motion.div
+            className="active-line"
+            initial={false}
+            animate={{ top: PADDING_TOP + (activeLineNumber - 1) * LINE_HEIGHT }}
+            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      {isStepping && <div className="editor-note">Editing clears the current run. Press the pencil (Reset) to edit.</div>}
     </AnimatedCard>
   );
 };

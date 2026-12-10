@@ -1,63 +1,31 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const AnimatedCard = ({
-  children,
-  title,
-  icon,
-  className = '',
-  glowColor = 'var(--accent-purple)',
-  delay = 0,
-}) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay }}
-      whileHover={{
-        boxShadow: `0 0 25px ${glowColor}40`,
-        borderColor: glowColor,
-      }}
-      style={{
-        background: 'var(--gradient-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 'var(--radius)',
-        padding: '20px',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'var(--transition)',
-      }}
-      className={className}
-    >
-      {title && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            marginBottom: '16px',
-            paddingBottom: '12px',
-            borderBottom: '1px solid var(--border-color)',
-          }}
-        >
-          {icon && <span style={{ fontSize: '20px' }}>{icon}</span>}
-          <h3
-            style={{
-              fontSize: '14px',
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '1px',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            {title}
-          </h3>
-        </div>
-      )}
-      <div style={{ flex: 1, overflow: 'auto' }}>{children}</div>
-    </motion.div>
-  );
-};
+/**
+ * A section of the workspace: an oversized serif heading, a small live label beside it,
+ * and the panel underneath. `tone` picks the surface (surface, cream, sand or espresso),
+ * so neighbouring panels don't all look the same.
+ */
+const AnimatedCard = ({ title, meta, tone = 'surface', className = '', panelClassName = '', delay = 0, children, id, overlay }) => (
+  <motion.section
+    id={id}
+    className={className}
+    initial={{ opacity: 0, y: 18 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+    aria-label={title}
+  >
+    {title && (
+      <header className="section-head">
+        <h2 className="section-title">{title}</h2>
+        {meta && <span className="section-meta">{meta}</span>}
+      </header>
+    )}
+    <div className="panel-wrap">
+      {overlay}
+      <div className={`panel tone-${tone} ${panelClassName}`}>{children}</div>
+    </div>
+  </motion.section>
+);
 
 export default AnimatedCard;

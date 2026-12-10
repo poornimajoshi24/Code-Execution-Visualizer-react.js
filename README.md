@@ -10,8 +10,12 @@ Step through JavaScript one statement at a time and watch the call stack, recurs
 - **Recursion tree**: every call becomes a node, and its return value shows up when it resolves.
 - **Variables and memory**: values in the current scope, with stack frames and arrays/objects shown separately.
 - **Execution profile**: statements executed and call-stack depth at each step, measured from the actual run.
-- **Console output**: `console.log` output is captured and shown under the editor.
+- **Console output**: `console.log`, `console.warn`, `console.info` and `console.error` are captured; errors that stop the run are shown here with their line.
 - **Errors**: syntax and runtime errors are shown with the line that caused them. Infinite loops stop at a step limit instead of freezing the tab.
+
+## Design
+
+The interface uses an editorial look: warm cream and brown colours, large serif section headings (Cormorant Garamond), Manrope for interface text and JetBrains Mono for code. The code editor and console are dark so code stands out. The recursion tree marks the call that is running now, the calls waiting for a result, and the calls that have returned. You can click anywhere on the progress track to jump to that step. Fonts are bundled with the app, and animations are skipped if your system asks for reduced motion.
 
 ## How the engine works
 
@@ -36,7 +40,7 @@ Limitations: it runs synchronous JavaScript in the browser tab, so `await`/timer
 
 ## Tech stack
 
-React 19 · Zustand (state) · acorn (parser) · Recharts (chart) · Framer Motion (animation) · Jest + React Testing Library (tests)
+React 19 · Zustand (state) · acorn (parser) · Recharts (chart) · Framer Motion (animation) · Fontsource (self-hosted fonts) · Jest + React Testing Library (tests)
 
 ## Getting started
 

@@ -20,6 +20,8 @@ const useVisualizerStore = create((set, get) => ({
   activeLineNumber: null,
   variables: {},
   output: [],
+  // What the current step is: { type: 'line' | 'call' | 'return' | 'error' | 'done', description }
+  currentStep: null,
 
   // ===== ACTIONS =====
   // Editing the code throws away the old run, so stale steps never point at the wrong lines.
@@ -53,6 +55,7 @@ const useVisualizerStore = create((set, get) => ({
       activeLineNumber: step.lineNumber,
       variables: step.variables || {},
       output: step.output || [],
+      currentStep: { type: step.type, description: step.description, lineNumber: step.lineNumber },
     });
   },
 
@@ -88,6 +91,7 @@ const useVisualizerStore = create((set, get) => ({
     activeLineNumber: null,
     variables: {},
     output: [],
+    currentStep: null,
   }),
 }));
 

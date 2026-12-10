@@ -1,19 +1,17 @@
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import AnimatedCard from '../Common/AnimatedCard';
 import useVisualizerStore from '../../store/useVisualizerStore';
 
-const NODE_WIDTH = 90;
-const NODE_HEIGHT = 40;
-const LEVEL_GAP = 60;
-const SIBLING_GAP = 16;
+const NODE_WIDTH = 136;
+const NODE_HEIGHT = 46;
+const LEVEL_GAP = 58;
+const SIBLING_GAP = 18;
+const PAD = 16;
 
 const getSubtreeWidth = (node) => {
   if (!node || !node.children || node.children.length === 0) return NODE_WIDTH;
-  const childrenWidth = node.children.reduce(
-    (sum, child) => sum + getSubtreeWidth(child),
-    0
-  );
+  const childrenWidth = node.children.reduce((sum, child) => sum + getSubtreeWidth(child), 0);
   return Math.max(NODE_WIDTH, childrenWidth + SIBLING_GAP * (node.children.length - 1));
 };
 
@@ -21,9 +19,7 @@ const layoutTree = (node, x = 0, y = 0) => {
   if (!node) return [];
   const items = [];
   const subtreeW = getSubtreeWidth(node);
-  const nodeX = x + subtreeW / 2 - NODE_WIDTH / 2;
-  items.push({ ...node, x: nodeX, y, subtreeW });
-
+  items.push({ ...node, x: x + subtreeW / 2 - NODE_WIDTH / 2, y });
   if (node.children && node.children.length > 0) {
     let childX = x;
     node.children.forEach((child) => {
@@ -35,176 +31,155 @@ const layoutTree = (node, x = 0, y = 0) => {
   return items;
 };
 
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+// Colours per state: the call running now, calls waiting on a result, and calls that returned.
+const STATES = {
+  active: { fill: '#f3e2d7', stroke: '#b26b52', text: '#8e4f39', width: 2 },
+  waiting: { fill: '#fff9f0', stroke: '#c5a58c', text: '#49352d', width: 1.25 },
+  resolved: { fill: '#ebe8dd', stroke: '#71836b', text: '#4f5d4a', width: 1.25 },
+};
+
+/** The recursion tree: every call becomes a node, and its return value appears when it resolves. */
 const RecursionTree = () => {
-  const { recursionTree } = useVisualizerStore();
+  const { recursionTree, callStack } = useVisualizerStore();
+  // Frames and tree nodes share a number: frame-7 is node-7.
+  const activeNodeId = callStack.length ? callStack[callStack.length - 1].id.replace('frame-', 'node-') : null;
 
-  const { nodes, lines, width, height } = useMemo(() => {
-    if (!recursionTree) return { nodes: [], lines: [], width: 0, height: 0 };
-
-    const flat = layoutTree(recursionTree);
-    const nodeMap = {};
-    flat.forEach((n) => (nodeMap[n.id] = n));
-
-    const lines = [];
-    const addLines = (node) => {
-      if (!node || !node.children) return;
-      node.children.forEach((child) => {
-        const parent = nodeMap[node.id];
-        const childNode = nodeMap[child.id];
-        if (parent && childNode) {
-          lines.push({
-            x1: parent.x + NODE_WIDTH / 2,
-            y1: parent.y + NODE_HEIGHT,
-            x2: childNode.x + NODE_WIDTH / 2,
-            y2: childNode.y,
-          });
+  const { nodes, links, width, height } = useMemo(() => {
+    if (!recursionTree) return { nodes: [], links: [], width: 0, height: 0 };
+    const flat = layoutTree(recursionTree, PAD, PAD);
+    const byId = {};
+    flat.forEach((n) => (byId[n.id] = n));
+    const links = [];
+    const walk = (node) => {
+      (node.children || []).forEach((child) => {
+        const a = byId[node.id];
+        const b = byId[child.id];
+        if (a && b) {
+          const x1 = a.x + NODE_WIDTH / 2;
+          const y1 = a.y + NODE_HEIGHT;
+          const x2 = b.x + NODE_WIDTH / 2;
+          const y2 = b.y;
+          const my = (y1 + y2) / 2;
+          links.push({ id: child.id, d: `M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`, resolved: child.status === 'resolved' });
         }
-        addLines(child);
+        walk(child);
       });
     };
-    addLines(recursionTree);
-
-    const maxX = Math.max(...flat.map((n) => n.x + NODE_WIDTH), 300);
-    const maxY = Math.max(...flat.map((n) => n.y + NODE_HEIGHT), 200);
-
-    return { nodes: flat, lines, width: maxX + 20, height: maxY + 20 };
+    walk(recursionTree);
+    const maxX = Math.max(...flat.map((n) => n.x + NODE_WIDTH), 320);
+    const maxY = Math.max(...flat.map((n) => n.y + NODE_HEIGHT), 120);
+    return { nodes: flat, links, width: maxX + PAD, height: maxY + PAD };
   }, [recursionTree]);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'computing':
-        return 'var(--accent-orange)';
-      case 'resolved':
-        return 'var(--accent-green)';
-      case 'base-case':
-        return 'var(--accent-blue)';
-      default:
-        return 'var(--accent-purple)';
-    }
-  };
+  const callCount = nodes.filter((n) => n.id !== 'root').length;
 
   return (
     <AnimatedCard
-      title="Recursion Tree"
-      icon="🌳"
-      glowColor="var(--accent-orange)"
-      delay={0.3}
+      title="Recursion tree"
+      meta={callCount ? `${callCount} ${callCount === 1 ? 'call' : 'calls'}` : 'Waiting'}
+      tone="cream"
+      panelClassName="tree-panel"
+      className="span-2"
+      delay={0.26}
     >
       {!recursionTree ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '20px',
-            color: 'var(--text-secondary)',
-            fontSize: '13px',
-          }}
-        >
-          <div style={{ fontSize: '30px', marginBottom: '8px' }}>🌱</div>
-          Run a recursive algorithm to see the tree grow
+        <div className="empty">
+          <span className="empty-title">The tree grows as functions call each other</span>
+          Run Fibonacci or Merge Sort to see it branch.
         </div>
       ) : (
-        <div style={{ overflow: 'auto', maxHeight: '260px' }}>
-          <svg width={width} height={height}>
-            {lines.map((line, i) => (
-              <motion.line
-                key={i}
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 0.4 }}
-                transition={{ duration: 0.5, delay: i * 0.05 }}
-                x1={line.x1}
-                y1={line.y1}
-                x2={line.x2}
-                y2={line.y2}
-                stroke="var(--accent-purple)"
-                strokeWidth="2"
-                strokeDasharray="4,4"
-              />
-            ))}
-
-            {nodes.map((node, i) => {
-              const color = getStatusColor(node.status);
-              return (
-                <motion.g
-                  key={node.id}
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: i * 0.05, type: 'spring' }}
-                >
-                  <rect
-                    x={node.x}
-                    y={node.y}
-                    width={NODE_WIDTH}
-                    height={NODE_HEIGHT}
-                    rx="8"
-                    fill={`${color}20`}
-                    stroke={color}
+        <>
+          <div className="tree-scroll">
+            <svg className="tree-svg" width={width} height={height} role="img" aria-label={`Recursion tree with ${callCount} calls`}>
+              <AnimatePresence>
+                {links.map((link) => (
+                  <motion.path
+                    key={link.id}
+                    d={link.d}
+                    fill="none"
+                    stroke={link.resolved ? '#a7a58b' : '#c5a58c'}
                     strokeWidth="1.5"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                   />
-                  <text
-                    x={node.x + NODE_WIDTH / 2}
-                    y={node.y + 16}
-                    textAnchor="middle"
-                    fill={color}
-                    fontSize="10"
-                    fontWeight="600"
-                    fontFamily="var(--font-mono)"
+                ))}
+              </AnimatePresence>
+
+              {nodes.map((node) => {
+                const state = node.id === activeNodeId ? 'active' : node.status === 'resolved' ? 'resolved' : 'waiting';
+                const c = STATES[state];
+                const label = node.id === 'root' ? 'program' : `${node.name}(${node.args})`;
+                return (
+                  <motion.g
+                    key={node.id}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                    style={{ transformOrigin: `${node.x + NODE_WIDTH / 2}px ${node.y + NODE_HEIGHT / 2}px` }}
                   >
-                    {node.name}({node.args})
-                  </text>
-                  {node.result !== undefined && (
+                    <title>{`${label}${node.result !== undefined ? ` returned ${node.result}` : ''}`}</title>
+                    {state === 'active' && (
+                      <motion.rect
+                        x={node.x - 5}
+                        y={node.y - 5}
+                        width={NODE_WIDTH + 10}
+                        height={NODE_HEIGHT + 10}
+                        rx="17"
+                        fill="none"
+                        stroke="#b26b52"
+                        strokeWidth="1"
+                        animate={{ opacity: [0.15, 0.6, 0.15] }}
+                        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      />
+                    )}
+                    <rect x={node.x} y={node.y} width={NODE_WIDTH} height={NODE_HEIGHT} rx="13" fill={c.fill} stroke={c.stroke} strokeWidth={c.width} />
                     <text
                       x={node.x + NODE_WIDTH / 2}
-                      y={node.y + 32}
+                      y={node.y + (node.result !== undefined ? 19 : 28)}
                       textAnchor="middle"
-                      fill="var(--accent-green)"
-                      fontSize="10"
-                      fontWeight="700"
+                      fill={c.text}
+                      fontSize="11.5"
+                      fontWeight="500"
                       fontFamily="var(--font-mono)"
                     >
-                      → {node.result}
+                      {clip(label, 18)}
                     </text>
-                  )}
-                </motion.g>
-              );
-            })}
-          </svg>
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '16px',
-              padding: '8px 0',
-              justifyContent: 'center',
-            }}
-          >
-            {[
-              { label: 'Computing', color: 'var(--accent-orange)' },
-              { label: 'Resolved', color: 'var(--accent-green)' },
-              { label: 'Base Case', color: 'var(--accent-blue)' },
-            ].map((item) => (
-              <div
-                key={item.label}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '10px',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <div
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: item.color,
-                  }}
-                />
-                {item.label}
-              </div>
-            ))}
+                    {node.result !== undefined && node.id !== 'root' && (
+                      <text
+                        x={node.x + NODE_WIDTH / 2}
+                        y={node.y + 38}
+                        textAnchor="middle"
+                        fill={c.text}
+                        fontSize="17"
+                        fontStyle="italic"
+                        fontFamily="var(--font-serif)"
+                        fontWeight="600"
+                        style={{ fontVariantNumeric: 'lining-nums' }}
+                      >
+                        = {clip(String(node.result), 15)}
+                      </text>
+                    )}
+                  </motion.g>
+                );
+              })}
+            </svg>
           </div>
-        </div>
+
+          <div className="tree-legend">
+            <span>
+              <i style={{ borderColor: STATES.active.stroke, background: STATES.active.fill }} /> Running now
+            </span>
+            <span>
+              <i style={{ borderColor: STATES.waiting.stroke, background: STATES.waiting.fill }} /> Waiting for a result
+            </span>
+            <span>
+              <i style={{ borderColor: STATES.resolved.stroke, background: STATES.resolved.fill }} /> Returned
+            </span>
+          </div>
+        </>
       )}
     </AnimatedCard>
   );
