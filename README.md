@@ -2,6 +2,10 @@
 
 Step through JavaScript one statement at a time and watch the call stack, recursion tree, variables and memory change as it runs. Built with React to make recursion and sorting algorithms easier to understand.
 
+**Live demo:** https://code-execution-visualizer-react-js.vercel.app
+
+![Code Execution Visualizer stepping through recursive Fibonacci](docs/screenshot.png)
+
 ## Features
 
 - **Editor + presets**: write your own JavaScript, or load Fibonacci, factorial, binary search, merge sort, Tower of Hanoi or bubble sort.
